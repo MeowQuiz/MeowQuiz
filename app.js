@@ -2200,3 +2200,39 @@ window.addEventListener("DOMContentLoaded", () => {
     }, 1650);
   }
 });
+
+window.addEventListener("DOMContentLoaded", () => {
+  const splash = document.getElementById("intro-splash");
+  if (splash) {
+    setTimeout(() => {
+      splash.classList.add("hide");
+    }, 1650);
+  }
+});
+
+document.addEventListener("mousemove", (e) => {
+  document.querySelectorAll(".cat-item, .mode-card, .play-opt").forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+
+    if (!inside) {
+      el.style.setProperty("--rx", "0deg");
+      el.style.setProperty("--ry", "0deg");
+      return;
+    }
+
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const ry = ((x - rect.width / 2) / (rect.width / 2)) * 6;
+    const rx = -((y - rect.height / 2) / (rect.height / 2)) * 6;
+
+    el.style.setProperty("--sx", `${x}px`);
+    el.style.setProperty("--sy", `${y}px`);
+    el.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+  });
+}, { passive: true });
