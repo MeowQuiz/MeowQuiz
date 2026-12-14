@@ -24,9 +24,9 @@
 
 ## 🛠️ التقنيات المستخدمة
 
-* **HTML5 & CSS3** (واجهة عربية RTL بتصميم داكن ولمسات ذهبية)
+* **HTML5 & CSS3**
 * **JavaScript (ES Modules)**
-* **Firebase Firestore** (لحفظ التحديات والنتائج ومزامنتها)
+* **Firebase Firestore** 
 
 ---
 
