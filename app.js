@@ -2238,40 +2238,43 @@ document.addEventListener("mousemove", (e) => {
 }, { passive: true });
 
 /* ===== محرك التفاعل والحركات بين الواجهات والأزرار ===== */
-const _origSwitchView = typeof switchView === "function" ? switchView : null;
+const _baseSwitchView = typeof switchView === "function" ? switchView : null;
 
-function triggerViewTransitionEffect(viewId) {
-  let bar = document.getElementById("ui-transition-bar");
+function runRouteTransition(viewId) {
+  let bar = document.getElementById("route-motion-bar");
   if (!bar) {
     bar = document.createElement("div");
-    bar.id = "ui-transition-bar";
+    bar.id = "route-motion-bar";
     document.body.appendChild(bar);
   }
-  bar.classList.remove("active");
+  bar.classList.remove("go");
   void bar.offsetWidth;
-  bar.classList.add("active");
+  bar.classList.add("go");
 
-  const targetView = document.getElementById(viewId);
-  if (targetView) {
-    targetView.classList.remove("view-entered");
-    void targetView.offsetWidth;
-    targetView.classList.add("view-entered");
+  const activeView = document.getElementById(viewId);
+  if (activeView) {
+    activeView.classList.remove("view-entering");
+    void activeView.offsetWidth;
+    activeView.classList.add("view-entering");
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-if (_origSwitchView) {
+if (_baseSwitchView) {
   window.switchView = function (viewId) {
-    _origSwitchView(viewId);
-    triggerViewTransitionEffect(viewId);
+    _baseSwitchView(viewId);
+    runRouteTransition(viewId);
   };
 }
 
-function attachInteractivePulseListeners() {
-  document.querySelectorAll("button, .cat-item, .mode-card, .play-opt, .opt-radio").forEach((el) => {
-    if (el.dataset.pulseBound === "1") return;
-    el.dataset.pulseBound = "1";
+function bindPressMotion() {
+  const targets = document.querySelectorAll(
+    "button, .cat-item, .mode-card, .play-opt, .opt-radio, .opt-check-btn"
+  );
+  targets.forEach((el) => {
+    if (el.dataset.pressReady === "1") return;
+    el.dataset.pressReady = "1";
 
     el.addEventListener("pointerdown", () => {
       el.classList.remove("is-pressed");
@@ -2280,7 +2283,7 @@ function attachInteractivePulseListeners() {
     }, { passive: true });
 
     el.addEventListener("pointerup", () => {
-      setTimeout(() => el.classList.remove("is-pressed"), 190);
+      setTimeout(() => el.classList.remove("is-pressed"), 180);
     }, { passive: true });
 
     el.addEventListener("pointerleave", () => {
@@ -2289,38 +2292,38 @@ function attachInteractivePulseListeners() {
   });
 }
 
-const _origRenderQuestionsEditor = typeof renderQuestionsEditor === "function" ? renderQuestionsEditor : null;
-if (_origRenderQuestionsEditor) {
+const _baseRenderEditor = typeof renderQuestionsEditor === "function" ? renderQuestionsEditor : null;
+if (_baseRenderEditor) {
   window.renderQuestionsEditor = function () {
-    _origRenderQuestionsEditor();
-    attachInteractivePulseListeners();
+    _baseRenderEditor();
+    bindPressMotion();
   };
 }
 
-const _origRenderPlayQuestion = typeof renderPlayQuestion === "function" ? renderPlayQuestion : null;
-if (_origRenderPlayQuestion) {
+const _baseRenderPlayQ = typeof renderPlayQuestion === "function" ? renderPlayQuestion : null;
+if (_baseRenderPlayQ) {
   window.renderPlayQuestion = function () {
-    _origRenderPlayQuestion();
-    attachInteractivePulseListeners();
+    _baseRenderPlayQ();
+    bindPressMotion();
   };
 }
 
-const _origSubmitAnswer = typeof submitAnswer === "function" ? submitAnswer : null;
-if (_origSubmitAnswer) {
+const _baseSubmitAnswer = typeof submitAnswer === "function" ? submitAnswer : null;
+if (_baseSubmitAnswer) {
   window.submitAnswer = function (selectedIndex) {
-    const clickedCard = event?.currentTarget;
-    if (clickedCard && clickedCard.classList) {
-      clickedCard.classList.add("picked-flash");
+    const targetCard = typeof event !== "undefined" && event?.currentTarget ? event.currentTarget : null;
+    if (targetCard && targetCard.classList) {
+      targetCard.classList.add("answer-picked");
       setTimeout(() => {
-        _origSubmitAnswer(selectedIndex);
-      }, 130);
+        _baseSubmitAnswer(selectedIndex);
+      }, 135);
       return;
     }
-    _origSubmitAnswer(selectedIndex);
+    _baseSubmitAnswer(selectedIndex);
   };
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  attachInteractivePulseListeners();
+  bindPressMotion();
 });
-attachInteractivePulseListeners();
+bindPressMotion();
