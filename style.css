@@ -165,7 +165,7 @@ body {
   }
 }
 
-/* هيكلة الصفحة الرئيسية */
+/* هيكلة الصفحة الرئيسية: عمود واحد متسلسل */
 .hero-card {
   display: grid;
   grid-template-columns: 1fr;
