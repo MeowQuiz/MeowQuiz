@@ -168,7 +168,7 @@ body {
 /* هيكلة الصفحة الرئيسية */
 .hero-card {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: 1fr;
   gap: 18px;
   align-items: start;
   margin-bottom: 28px;
