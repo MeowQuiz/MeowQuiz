@@ -2192,23 +2192,95 @@ Object.assign(window, {
 initSelectors();
 loadQuizFromUrlIfPresent();
 
-window.addEventListener("DOMContentLoaded", () => {
-  const splash = document.getElementById("intro-splash");
-  if (splash) {
-    setTimeout(() => {
-      splash.classList.add("hide");
-    }, 1650);
+/* ===== محرك التفاعل والحركات بين الواجهات والأزرار ===== */
+function runRouteTransition(viewId) {
+  let bar = document.getElementById("route-motion-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "route-motion-bar";
+    document.body.appendChild(bar);
   }
-});
+  bar.classList.remove("go");
+  void bar.offsetWidth;
+  bar.classList.add("go");
 
-window.addEventListener("DOMContentLoaded", () => {
-  const splash = document.getElementById("intro-splash");
-  if (splash) {
-    setTimeout(() => {
-      splash.classList.add("hide");
-    }, 1650);
+  const activeView = document.getElementById(viewId);
+  if (activeView) {
+    activeView.classList.remove("view-entering");
+    void activeView.offsetWidth;
+    activeView.classList.add("view-entering");
   }
-});
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function bindPressMotion() {
+  const targets = document.querySelectorAll(
+    "button, .cat-item, .mode-card, .play-opt, .opt-radio, .opt-check-btn"
+  );
+  targets.forEach((el) => {
+    if (el.dataset.pressReady === "1") return;
+    el.dataset.pressReady = "1";
+
+    el.addEventListener("pointerdown", () => {
+      el.classList.remove("is-pressed");
+      void el.offsetWidth;
+      el.classList.add("is-pressed");
+    }, { passive: true });
+
+    el.addEventListener("pointerup", () => {
+      setTimeout(() => el.classList.remove("is-pressed"), 180);
+    }, { passive: true });
+
+    el.addEventListener("pointerleave", () => {
+      el.classList.remove("is-pressed");
+    }, { passive: true });
+  });
+}
+
+(function attachMotionHooks() {
+  if (typeof switchView === "function") {
+    const baseSwitchView = switchView;
+    window.switchView = function (viewId) {
+      baseSwitchView(viewId);
+      runRouteTransition(viewId);
+    };
+  }
+
+  if (typeof renderQuestionsEditor === "function") {
+    const baseRenderEditor = renderQuestionsEditor;
+    window.renderQuestionsEditor = function () {
+      baseRenderEditor();
+      bindPressMotion();
+    };
+  }
+
+  if (typeof renderPlayQuestion === "function") {
+    const baseRenderPlayQ = renderPlayQuestion;
+    window.renderPlayQuestion = function () {
+      baseRenderPlayQ();
+      bindPressMotion();
+    };
+  }
+
+  if (typeof submitAnswer === "function") {
+    const baseSubmitAnswer = submitAnswer;
+    window.submitAnswer = function (selectedIndex) {
+      const targetCard =
+        typeof event !== "undefined" && event?.currentTarget
+          ? event.currentTarget.closest(".play-opt") || event.currentTarget
+          : null;
+      if (targetCard && targetCard.classList) {
+        targetCard.classList.add("answer-picked");
+        setTimeout(() => {
+          baseSubmitAnswer(selectedIndex);
+        }, 135);
+        return;
+      }
+      baseSubmitAnswer(selectedIndex);
+    };
+  }
+})();
 
 document.addEventListener("mousemove", (e) => {
   document.querySelectorAll(".cat-item, .mode-card, .play-opt").forEach((el) => {
@@ -2237,93 +2309,19 @@ document.addEventListener("mousemove", (e) => {
   });
 }, { passive: true });
 
-/* ===== محرك التفاعل والحركات بين الواجهات والأزرار ===== */
-const _baseSwitchView = typeof switchView === "function" ? switchView : null;
-
-function runRouteTransition(viewId) {
-  let bar = document.getElementById("route-motion-bar");
-  if (!bar) {
-    bar = document.createElement("div");
-    bar.id = "route-motion-bar";
-    document.body.appendChild(bar);
+function handleSplashAndMotion() {
+  const splash = document.getElementById("intro-splash");
+  if (splash && !splash.dataset.splashScheduled) {
+    splash.dataset.splashScheduled = "1";
+    setTimeout(() => {
+      splash.classList.add("hide");
+    }, 1650);
   }
-  bar.classList.remove("go");
-  void bar.offsetWidth;
-  bar.classList.add("go");
-
-  const activeView = document.getElementById(viewId);
-  if (activeView) {
-    activeView.classList.remove("view-entering");
-    void activeView.offsetWidth;
-    activeView.classList.add("view-entering");
-  }
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-if (_baseSwitchView) {
-  window.switchView = function (viewId) {
-    _baseSwitchView(viewId);
-    runRouteTransition(viewId);
-  };
-}
-
-function bindPressMotion() {
-  const targets = document.querySelectorAll(
-    "button, .cat-item, .mode-card, .play-opt, .opt-radio, .opt-check-btn"
-  );
-  targets.forEach((el) => {
-    if (el.dataset.pressReady === "1") return;
-    el.dataset.pressReady = "1";
-
-    el.addEventListener("pointerdown", () => {
-      el.classList.remove("is-pressed");
-      void el.offsetWidth;
-      el.classList.add("is-pressed");
-    }, { passive: true });
-
-    el.addEventListener("pointerup", () => {
-      setTimeout(() => el.classList.remove("is-pressed"), 180);
-    }, { passive: true });
-
-    el.addEventListener("pointerleave", () => {
-      el.classList.remove("is-pressed");
-    }, { passive: true });
-  });
-}
-
-const _baseRenderEditor = typeof renderQuestionsEditor === "function" ? renderQuestionsEditor : null;
-if (_baseRenderEditor) {
-  window.renderQuestionsEditor = function () {
-    _baseRenderEditor();
-    bindPressMotion();
-  };
-}
-
-const _baseRenderPlayQ = typeof renderPlayQuestion === "function" ? renderPlayQuestion : null;
-if (_baseRenderPlayQ) {
-  window.renderPlayQuestion = function () {
-    _baseRenderPlayQ();
-    bindPressMotion();
-  };
-}
-
-const _baseSubmitAnswer = typeof submitAnswer === "function" ? submitAnswer : null;
-if (_baseSubmitAnswer) {
-  window.submitAnswer = function (selectedIndex) {
-    const targetCard = typeof event !== "undefined" && event?.currentTarget ? event.currentTarget : null;
-    if (targetCard && targetCard.classList) {
-      targetCard.classList.add("answer-picked");
-      setTimeout(() => {
-        _baseSubmitAnswer(selectedIndex);
-      }, 135);
-      return;
-    }
-    _baseSubmitAnswer(selectedIndex);
-  };
-}
-
-window.addEventListener("DOMContentLoaded", () => {
   bindPressMotion();
-});
-bindPressMotion();
+}
+
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", handleSplashAndMotion, { once: true });
+} else {
+  handleSplashAndMotion();
+}
