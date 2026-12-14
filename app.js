@@ -2236,3 +2236,91 @@ document.addEventListener("mousemove", (e) => {
     el.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
   });
 }, { passive: true });
+
+/* ===== محرك التفاعل والحركات بين الواجهات والأزرار ===== */
+const _origSwitchView = typeof switchView === "function" ? switchView : null;
+
+function triggerViewTransitionEffect(viewId) {
+  let bar = document.getElementById("ui-transition-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "ui-transition-bar";
+    document.body.appendChild(bar);
+  }
+  bar.classList.remove("active");
+  void bar.offsetWidth;
+  bar.classList.add("active");
+
+  const targetView = document.getElementById(viewId);
+  if (targetView) {
+    targetView.classList.remove("view-entered");
+    void targetView.offsetWidth;
+    targetView.classList.add("view-entered");
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+if (_origSwitchView) {
+  window.switchView = function (viewId) {
+    _origSwitchView(viewId);
+    triggerViewTransitionEffect(viewId);
+  };
+}
+
+function attachInteractivePulseListeners() {
+  document.querySelectorAll("button, .cat-item, .mode-card, .play-opt, .opt-radio").forEach((el) => {
+    if (el.dataset.pulseBound === "1") return;
+    el.dataset.pulseBound = "1";
+
+    el.addEventListener("pointerdown", () => {
+      el.classList.remove("is-pressed");
+      void el.offsetWidth;
+      el.classList.add("is-pressed");
+    }, { passive: true });
+
+    el.addEventListener("pointerup", () => {
+      setTimeout(() => el.classList.remove("is-pressed"), 190);
+    }, { passive: true });
+
+    el.addEventListener("pointerleave", () => {
+      el.classList.remove("is-pressed");
+    }, { passive: true });
+  });
+}
+
+const _origRenderQuestionsEditor = typeof renderQuestionsEditor === "function" ? renderQuestionsEditor : null;
+if (_origRenderQuestionsEditor) {
+  window.renderQuestionsEditor = function () {
+    _origRenderQuestionsEditor();
+    attachInteractivePulseListeners();
+  };
+}
+
+const _origRenderPlayQuestion = typeof renderPlayQuestion === "function" ? renderPlayQuestion : null;
+if (_origRenderPlayQuestion) {
+  window.renderPlayQuestion = function () {
+    _origRenderPlayQuestion();
+    attachInteractivePulseListeners();
+  };
+}
+
+const _origSubmitAnswer = typeof submitAnswer === "function" ? submitAnswer : null;
+if (_origSubmitAnswer) {
+  window.submitAnswer = function (selectedIndex) {
+    const clickedCard = event?.currentTarget;
+    if (clickedCard && clickedCard.classList) {
+      clickedCard.classList.add("picked-flash");
+      setTimeout(() => {
+        _origSubmitAnswer(selectedIndex);
+      }, 130);
+      return;
+    }
+    _origSubmitAnswer(selectedIndex);
+  };
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  attachInteractivePulseListeners();
+});
+attachInteractivePulseListeners();
