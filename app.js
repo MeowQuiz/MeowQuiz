@@ -4269,7 +4269,7 @@ function bindPressMotion() {
     }, { passive: true });
 
     el.addEventListener("pointerup", () => {
-      setTimeout(() => el.classList.remove("is-pressed"), 180);
+      setTimeout(() => el.classList.remove("is-pressed"), 160);
     }, { passive: true });
 
     el.addEventListener("pointerleave", () => {
@@ -4289,7 +4289,14 @@ function animateResultScoreCounter(targetScore, totalScore) {
 
   const safeTarget = Math.max(0, Number(targetScore) || 0);
   const safeTotal = Math.max(1, Number(totalScore) || 1);
-  const duration = Math.min(1800, Math.max(900, safeTarget * 35));
+
+  if (safeTarget === 0) {
+    scoreEl.textContent = `0/${safeTotal}`;
+    return;
+  }
+
+  // حركة عدّ واضحة وملموسة
+  const duration = Math.min(2200, Math.max(1100, safeTarget * 65));
   const startTime = performance.now();
 
   scoreEl.textContent = `0/${safeTotal}`;
@@ -4297,10 +4304,11 @@ function animateResultScoreCounter(targetScore, totalScore) {
   function tick(now) {
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - progress, 2.2);
-    const currentVal = Math.round(eased * safeTarget);
+    const eased = 1 - Math.pow(1 - progress, 2.4);
+    const currentVal = Math.min(safeTarget, Math.floor(eased * safeTarget) + (progress >= 1 ? safeTarget : 0));
+    const displayVal = progress >= 1 ? safeTarget : Math.round(eased * safeTarget);
 
-    scoreEl.textContent = `${currentVal}/${safeTotal}`;
+    scoreEl.textContent = `${displayVal}/${safeTotal}`;
 
     if (progress < 1) {
       resultScoreCounterFrame = requestAnimationFrame(tick);
@@ -4324,13 +4332,15 @@ const finalSwitchView = function (viewId) {
     clearTimeout(submitTransitionTimeout);
     submitTransitionTimeout = null;
   }
+
   _baseSwitchView(viewId);
   runRouteTransition(viewId);
+
   if (viewId === "view-result" && typeof state !== "undefined") {
     const total = Array.isArray(state.questions) ? state.questions.length : 0;
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       animateResultScoreCounter(state.score, total);
-    });
+    }, 60);
   }
 };
 
@@ -4350,8 +4360,23 @@ const finalRenderPlayQuestion = function () {
 };
 
 const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
+  // إذا انتهى الوقت (selectedIndex === -1) نفّذ مباشرة بدون قفل يعطّل الانتقال
+  if (selectedIndex === -1) {
+    isAnsweringLocked = false;
+    if (submitTransitionTimeout) {
+      clearTimeout(submitTransitionTimeout);
+      submitTransitionTimeout = null;
+    }
+    if (typeof state !== "undefined" && state.timer) {
+      clearInterval(state.timer);
+    }
+    _baseSubmitAnswer(-1);
+    return;
+  }
+
   if (isAnsweringLocked) return;
   isAnsweringLocked = true;
+
   if (typeof state !== "undefined" && state.timer) {
     clearInterval(state.timer);
   }
@@ -4367,16 +4392,16 @@ const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
 
   if (targetCard && targetCard.classList) {
     targetCard.classList.add("answer-picked");
-    submitTransitionTimeout = setTimeout(() => {
-      submitTransitionTimeout = null;
-      _baseSubmitAnswer(selectedIndex);
-      isAnsweringLocked = false;
-    }, 120);
-    return;
   }
 
-  _baseSubmitAnswer(selectedIndex);
-  isAnsweringLocked = false;
+  submitTransitionTimeout = setTimeout(() => {
+    submitTransitionTimeout = null;
+    try {
+      _baseSubmitAnswer(selectedIndex);
+    } finally {
+      isAnsweringLocked = false;
+    }
+  }, 110);
 };
 
 Object.assign(window, {
