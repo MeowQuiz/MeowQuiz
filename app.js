@@ -4228,8 +4228,9 @@ Object.assign(window, {
 initSelectors();
 loadQuizFromUrlIfPresent();
 
-/* ===== محرك التفاعل + عداد التحميل (0%-100%) + عداد النتيجة ===== */
+/* ===== محرك التفاعل + عداد التحميل الذهبي (0%-100%) + عداد النتيجة ===== */
 let isAnsweringLocked = false;
+let submitTransitionTimeout = null;
 let resultScoreCounterFrame = null;
 
 function runRouteTransition(viewId) {
@@ -4288,7 +4289,7 @@ function animateResultScoreCounter(targetScore, totalScore) {
 
   const safeTarget = Math.max(0, Number(targetScore) || 0);
   const safeTotal = Math.max(1, Number(totalScore) || 1);
-  const duration = Math.min(1300, Math.max(550, safeTarget * 18));
+  const duration = Math.min(1800, Math.max(900, safeTarget * 35));
   const startTime = performance.now();
 
   scoreEl.textContent = `0/${safeTotal}`;
@@ -4296,7 +4297,7 @@ function animateResultScoreCounter(targetScore, totalScore) {
   function tick(now) {
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - progress, 3);
+    const eased = 1 - Math.pow(1 - progress, 2.2);
     const currentVal = Math.round(eased * safeTarget);
 
     scoreEl.textContent = `${currentVal}/${safeTotal}`;
@@ -4318,6 +4319,11 @@ const _baseRenderPlayQ = renderPlayQuestion;
 const _baseSubmitAnswer = submitAnswer;
 
 const finalSwitchView = function (viewId) {
+  isAnsweringLocked = false;
+  if (submitTransitionTimeout) {
+    clearTimeout(submitTransitionTimeout);
+    submitTransitionTimeout = null;
+  }
   _baseSwitchView(viewId);
   runRouteTransition(viewId);
   if (viewId === "view-result" && typeof state !== "undefined") {
@@ -4335,6 +4341,10 @@ const finalRenderQuestionsEditor = function () {
 
 const finalRenderPlayQuestion = function () {
   isAnsweringLocked = false;
+  if (submitTransitionTimeout) {
+    clearTimeout(submitTransitionTimeout);
+    submitTransitionTimeout = null;
+  }
   _baseRenderPlayQ();
   bindPressMotion();
 };
@@ -4342,7 +4352,13 @@ const finalRenderPlayQuestion = function () {
 const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
   if (isAnsweringLocked) return;
   isAnsweringLocked = true;
-  clearInterval(state.timer);
+  if (typeof state !== "undefined" && state.timer) {
+    clearInterval(state.timer);
+  }
+  if (submitTransitionTimeout) {
+    clearTimeout(submitTransitionTimeout);
+    submitTransitionTimeout = null;
+  }
 
   const targetCard =
     pickedEl ||
@@ -4351,12 +4367,16 @@ const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
 
   if (targetCard && targetCard.classList) {
     targetCard.classList.add("answer-picked");
-    setTimeout(() => {
+    submitTransitionTimeout = setTimeout(() => {
+      submitTransitionTimeout = null;
       _baseSubmitAnswer(selectedIndex);
-    }, 135);
+      isAnsweringLocked = false;
+    }, 120);
     return;
   }
+
   _baseSubmitAnswer(selectedIndex);
+  isAnsweringLocked = false;
 };
 
 Object.assign(window, {
@@ -4398,38 +4418,41 @@ function startEntryPercentCounter() {
   const targetParent = splash || document.body;
   if (!targetParent || document.getElementById("entry-percent-loader")) return;
 
+  const goldColor = "#f5b82e";
+
   const box = document.createElement("div");
   box.id = "entry-percent-loader";
   box.style.cssText = `
     position: ${splash ? "relative" : "fixed"};
     inset: ${splash ? "auto" : "0"};
-    margin-top: 14px;
+    margin: ${splash ? "16px auto 0" : "0"};
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 8px;
     z-index: 9999;
-    transition: opacity 320ms ease;
-    ${splash ? "" : "background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(6px);"}
+    transition: opacity 400ms ease;
+    ${splash ? "" : "background: rgba(10, 12, 16, 0.92); backdrop-filter: blur(6px);"}
   `;
 
   const numEl = document.createElement("div");
   numEl.id = "entry-percent-value";
   numEl.textContent = "0%";
   numEl.style.cssText = `
-    font-size: 1.5rem;
+    font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: 0.5px;
-    color: inherit;
+    color: ${goldColor};
+    text-shadow: 0 0 12px rgba(245, 184, 46, 0.35);
   `;
 
   const track = document.createElement("div");
   track.style.cssText = `
-    width: min(220px, 70vw);
+    width: min(240px, 72vw);
     height: 6px;
     border-radius: 999px;
-    background: rgba(148, 163, 184, 0.28);
+    background: rgba(245, 184, 46, 0.18);
     overflow: hidden;
   `;
 
@@ -4438,8 +4461,9 @@ function startEntryPercentCounter() {
     width: 0%;
     height: 100%;
     border-radius: 999px;
-    background: currentColor;
-    transition: width 80ms linear;
+    background: linear-gradient(90deg, #d99316, #ffd25a);
+    box-shadow: 0 0 10px rgba(245, 184, 46, 0.45);
+    transition: width 90ms linear;
   `;
 
   track.appendChild(fill);
@@ -4447,13 +4471,14 @@ function startEntryPercentCounter() {
   box.appendChild(track);
   targetParent.appendChild(box);
 
-  const duration = 1200;
+  // سرعة أبطأ ومريحة للعين (2.6 ثانية)
+  const duration = 2600;
   const startTime = performance.now();
 
   function step(now) {
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - progress, 2);
+    const eased = 1 - Math.pow(1 - progress, 1.7);
     const pct = Math.round(eased * 100);
 
     numEl.textContent = `${pct}%`;
@@ -4465,8 +4490,8 @@ function startEntryPercentCounter() {
       setTimeout(() => {
         box.style.opacity = "0";
         if (splash) splash.classList.add("hide");
-        setTimeout(() => box.remove(), 340);
-      }, 140);
+        setTimeout(() => box.remove(), 420);
+      }, 220);
     }
   }
 
@@ -4479,7 +4504,7 @@ function handleSplashAndMotion() {
     splash.dataset.splashScheduled = "1";
     setTimeout(() => {
       splash.classList.add("hide");
-    }, 1650);
+    }, 3200);
   }
   startEntryPercentCounter();
   bindPressMotion();
