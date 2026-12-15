@@ -4324,8 +4324,9 @@ function animateResultScoreCounter(targetScore, totalScore) {
     return;
   }
 
-  const totalDuration = Math.min(2400, Math.max(1000, safeTarget * 75));
-  const stepTime = Math.max(35, Math.floor(totalDuration / safeTarget));
+  // مدة واضحة للعد: لو النتيجة 25 مثلاً ياخذ قرابة ثانيتين ونص
+  const totalDuration = Math.min(2800, Math.max(1200, safeTarget * 95));
+  const stepTime = Math.max(45, Math.floor(totalDuration / safeTarget));
 
   resultScoreIntervalId = setInterval(() => {
     current++;
