@@ -4298,14 +4298,15 @@ function bindPressMotion() {
   });
 }
 
+let resultScoreIntervalId = null;
+
 function animateResultScoreCounter(targetScore, totalScore) {
   const scoreEl = document.getElementById("finalScoreText");
   if (!scoreEl) return;
 
-  if (resultScoreCounterFrame) {
-    clearInterval(resultScoreCounterFrame);
-    cancelAnimationFrame(resultScoreCounterFrame);
-    resultScoreCounterFrame = null;
+  if (resultScoreIntervalId) {
+    clearInterval(resultScoreIntervalId);
+    resultScoreIntervalId = null;
   }
 
   const safeTarget = Math.max(0, Number(targetScore) || 0);
@@ -4318,16 +4319,15 @@ function animateResultScoreCounter(targetScore, totalScore) {
     return;
   }
 
-  // مدة إجمالية تقريبية تراعي 75ms لكل نقطة بحد أدنى 1000ms وحد أقصى 2400ms
   const totalDuration = Math.min(2400, Math.max(1000, safeTarget * 75));
   const stepTime = Math.max(35, Math.floor(totalDuration / safeTarget));
 
-  resultScoreCounterFrame = setInterval(() => {
+  resultScoreIntervalId = setInterval(() => {
     current++;
     if (current >= safeTarget) {
       scoreEl.textContent = `${safeTarget}/${safeTotal}`;
-      clearInterval(resultScoreCounterFrame);
-      resultScoreCounterFrame = null;
+      clearInterval(resultScoreIntervalId);
+      resultScoreIntervalId = null;
     } else {
       scoreEl.textContent = `${current}/${safeTotal}`;
     }
@@ -4377,7 +4377,6 @@ const finalRenderPlayQuestion = function () {
 };
 
 const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
-  // إذا انتهى الوقت (selectedIndex === -1) نفّذ مباشرة بدون قفل يعطّل الانتقال
   if (selectedIndex === -1) {
     isAnsweringLocked = false;
     if (submitTransitionTimeout) {
@@ -4418,7 +4417,7 @@ const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
     } finally {
       isAnsweringLocked = false;
     }
-  }, 110);
+  }, 50);
 };
 
 Object.assign(window, {
