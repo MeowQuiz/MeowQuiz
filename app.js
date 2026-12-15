@@ -4415,83 +4415,62 @@ document.addEventListener("mousemove", (e) => {
 
 function startEntryPercentCounter() {
   const splash = document.getElementById("intro-splash");
-  const targetParent = splash || document.body;
-  if (!targetParent || document.getElementById("entry-percent-loader")) return;
+  const content = splash ? splash.querySelector(".intro-content") : null;
+  const existingLoader = splash ? splash.querySelector(".intro-loader") : null;
+  const existingBar = existingLoader ? existingLoader.querySelector("span") : null;
 
-  const goldColor = "#f5b82e";
+  if (!splash || !content) return;
 
-  const box = document.createElement("div");
-  box.id = "entry-percent-loader";
-  box.style.cssText = `
-    position: ${splash ? "relative" : "fixed"};
-    inset: ${splash ? "auto" : "0"};
-    margin: ${splash ? "16px auto 0" : "0"};
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    z-index: 9999;
-    transition: opacity 400ms ease;
-    ${splash ? "" : "background: rgba(10, 12, 16, 0.92); backdrop-filter: blur(6px);"}
-  `;
+  const oldBox = document.getElementById("entry-percent-loader");
+  if (oldBox) oldBox.remove();
 
-  const numEl = document.createElement("div");
-  numEl.id = "entry-percent-value";
-  numEl.textContent = "0%";
-  numEl.style.cssText = `
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    color: ${goldColor};
-    text-shadow: 0 0 12px rgba(245, 184, 46, 0.35);
-  `;
+  let pctEl = document.getElementById("entry-percent-value");
+  if (!pctEl) {
+    pctEl = document.createElement("div");
+    pctEl.id = "entry-percent-value";
+    pctEl.textContent = "0%";
+    pctEl.style.cssText = `
+      margin-top: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      color: #f5b82e;
+      text-align: center;
+    `;
+    if (existingLoader) {
+      existingLoader.insertAdjacentElement("afterend", pctEl);
+    } else {
+      content.appendChild(pctEl);
+    }
+  }
 
-  const track = document.createElement("div");
-  track.style.cssText = `
-    width: min(240px, 72vw);
-    height: 6px;
-    border-radius: 999px;
-    background: rgba(245, 184, 46, 0.18);
-    overflow: hidden;
-  `;
+  if (existingBar) {
+    existingBar.style.display = "block";
+    existingBar.style.width = "0%";
+    existingBar.style.animation = "none";
+    existingBar.style.transition = "width 80ms linear";
+  }
 
-  const fill = document.createElement("div");
-  fill.style.cssText = `
-    width: 0%;
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #d99316, #ffd25a);
-    box-shadow: 0 0 10px rgba(245, 184, 46, 0.45);
-    transition: width 90ms linear;
-  `;
-
-  track.appendChild(fill);
-  box.appendChild(numEl);
-  box.appendChild(track);
-  targetParent.appendChild(box);
-
-  // سرعة أبطأ ومريحة للعين (2.6 ثانية)
-  const duration = 2600;
+  const duration = 2800;
   const startTime = performance.now();
 
   function step(now) {
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - progress, 1.7);
+    const eased = 1 - Math.pow(1 - progress, 1.5);
     const pct = Math.round(eased * 100);
 
-    numEl.textContent = `${pct}%`;
-    fill.style.width = `${pct}%`;
+    pctEl.textContent = `${pct}%`;
+    if (existingBar) {
+      existingBar.style.width = `${pct}%`;
+    }
 
     if (progress < 1) {
       requestAnimationFrame(step);
     } else {
       setTimeout(() => {
-        box.style.opacity = "0";
-        if (splash) splash.classList.add("hide");
-        setTimeout(() => box.remove(), 420);
-      }, 220);
+        splash.classList.add("hide");
+      }, 250);
     }
   }
 
@@ -4504,7 +4483,7 @@ function handleSplashAndMotion() {
     splash.dataset.splashScheduled = "1";
     setTimeout(() => {
       splash.classList.add("hide");
-    }, 3200);
+    }, 3500);
   }
   startEntryPercentCounter();
   bindPressMotion();
