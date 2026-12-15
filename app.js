@@ -4372,7 +4372,7 @@ const finalSwitchView = function (viewId) {
     }
     setTimeout(() => {
       animateResultScoreCounter(state.score, total);
-    }, 200);
+    }, 1100);
   }
 };
 
