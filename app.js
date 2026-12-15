@@ -4045,28 +4045,43 @@ function submitAnswer(selectedIndex) {
 
 async function finishFriendAttempt() {
   const total = state.questions.length;
+  const isSolo = isSoloQuizMode(state.mode);
   const ratio = state.score / total;
 
-  let rankTitle = "يبيلك قعدة معه";
-  let tierImg = STATIC_MEDIA.tree.low;
-  if (ratio >= 0.8) {
-    rankTitle = "حافظك صم";
-    tierImg = STATIC_MEDIA.tree.top;
-  } else if (ratio >= 0.5) {
-    rankTitle = "نص ونص";
-    tierImg = STATIC_MEDIA.tree.mid;
+  const treeBox = document.getElementById("treeVisualBox");
+
+  let rankTitle = "تم إكمال الاختبار";
+  if (isSolo) {
+    document.getElementById("resultRankTitle").innerText = rankTitle;
+    if (treeBox) {
+      treeBox.style.display = "none";
+      treeBox.innerHTML = "";
+    }
+  } else {
+    rankTitle = "يبيلك قعدة معه";
+    let tierImg = STATIC_MEDIA.tree.low;
+    if (ratio >= 0.8) {
+      rankTitle = "حافظك صم";
+      tierImg = STATIC_MEDIA.tree.top;
+    } else if (ratio >= 0.5) {
+      rankTitle = "نص ونص";
+      tierImg = STATIC_MEDIA.tree.mid;
+    }
+
+    document.getElementById("resultRankTitle").innerText = rankTitle;
+    if (treeBox) {
+      treeBox.style.display = "";
+      treeBox.innerHTML = `
+        <img src="${tierImg}" alt="${rankTitle}" onerror="this.style.display='none'" />
+        <div><strong>المستوى:</strong> ${rankTitle}</div>
+      `;
+    }
   }
 
-  document.getElementById("resultRankTitle").innerText = rankTitle;
   document.getElementById("finalScoreText").innerText = `${state.score}/${total}`;
-  document.getElementById("resultSubtext").innerText = isSoloQuizMode(state.mode)
+  document.getElementById("resultSubtext").innerText = isSolo
     ? `نتيجة ${state.friendName} في اختبار ${state.mode === "mask" ? "الأسئلة الدينية" : "الأسئلة العامة"}`
     : `نتيجة ${state.friendName} في تحدي ${state.creatorName || "صاحبك"}`;
-
-  document.getElementById("treeVisualBox").innerHTML = `
-    <img src="${tierImg}" alt="${rankTitle}" onerror="this.style.display='none'" />
-    <div><strong>المستوى:</strong> ${rankTitle}</div>
-  `;
 
   const attemptRecord = {
     quizCode: state.quizCode || `SOLO_${state.mode.toUpperCase()}`,
@@ -4074,7 +4089,7 @@ async function finishFriendAttempt() {
     friendCat: state.friendCat,
     score: state.score,
     total: total,
-    rank: rankTitle,
+    rank: isSolo ? "" : rankTitle,
     date: new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" }),
     createdAtMs: Date.now()
   };
