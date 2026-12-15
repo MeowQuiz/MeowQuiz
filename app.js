@@ -4115,7 +4115,10 @@ async function finishFriendAttempt() {
     }
   }
 
-  document.getElementById("finalScoreText").innerText = `${state.score}/${total}`;
+  const scoreEl = document.getElementById("finalScoreText");
+  if (scoreEl) {
+    scoreEl.innerText = `0/${total}`;
+  }
   document.getElementById("resultSubtext").innerText = isSolo
     ? `نتيجة ${state.friendName} في اختبار ${state.mode === "mask" ? "الأسئلة الدينية" : "الأسئلة العامة"}`
     : `نتيجة ${state.friendName} في تحدي ${state.creatorName || "صاحبك"}`;
@@ -4131,19 +4134,21 @@ async function finishFriendAttempt() {
     createdAtMs: Date.now()
   };
 
-  try {
-    await addDoc(collection(db, "attempts"), {
-      ...attemptRecord,
-      createdAt: serverTimestamp()
-    });
-  } catch (err) {
-    console.error("خطأ أثناء إرسال النتيجة إلى Firebase:", err);
-  }
-
   state.attempts.unshift(attemptRecord);
   localStorage.setItem("meowquiz_attempts", JSON.stringify(state.attempts));
   updateBadge();
+
   switchView("view-result");
+  if (typeof animateResultScoreCounter === "function") {
+    animateResultScoreCounter(state.score, total);
+  }
+
+  addDoc(collection(db, "attempts"), {
+    ...attemptRecord,
+    createdAt: serverTimestamp()
+  }).catch((err) => {
+    console.error("خطأ أثناء إرسال النتيجة إلى Firebase:", err);
+  });
 }
 
 async function refreshAttemptsFromCloud() {
@@ -4417,7 +4422,7 @@ const finalSubmitAnswer = function (selectedIndex, pickedEl = null) {
     } finally {
       isAnsweringLocked = false;
     }
-  }, 50);
+  }, 20);
 };
 
 Object.assign(window, {
