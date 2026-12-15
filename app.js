@@ -50,14 +50,34 @@ function normalizeBank(list, modeLabel) {
   }));
 }
 
-function pickRandomQuestions(bank, count) {
-  const maxAllowed = Math.min(count, bank.length);
-  const copy = JSON.parse(JSON.stringify(bank));
+function shuffleArray(arr) {
+  const copy = arr.slice();
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy.slice(0, maxAllowed);
+  return copy;
+}
+
+function pickRandomQuestions(bank, count) {
+  const maxAllowed = Math.min(count, bank.length);
+  const cloned = JSON.parse(JSON.stringify(bank));
+  const pickedQuestions = shuffleArray(cloned).slice(0, maxAllowed);
+
+  return pickedQuestions.map((q) => {
+    if (!Array.isArray(q.options) || q.options.length <= 1) return q;
+
+    const correctIdx = typeof q.correctIndex === "number" ? q.correctIndex : 0;
+    const correctOption = q.options[correctIdx] || q.options[0];
+    const shuffledOptions = shuffleArray(q.options);
+    const newCorrectIndex = Math.max(0, shuffledOptions.indexOf(correctOption));
+
+    return {
+      ...q,
+      options: shuffledOptions,
+      correctIndex: newCorrectIndex
+    };
+  });
 }
 
 const RAW_QUESTIONS_BY_MODE = {
@@ -4290,25 +4310,33 @@ function animateResultScoreCounter(targetScore, totalScore) {
   const safeTarget = Math.max(0, Number(targetScore) || 0);
   const safeTotal = Math.max(1, Number(totalScore) || 1);
 
+  // نبدأ دائماً من الصفر فوراً
+  scoreEl.textContent = `0/${safeTotal}`;
+
   if (safeTarget === 0) {
-    scoreEl.textContent = `0/${safeTotal}`;
     return;
   }
 
-  // حركة عدّ واضحة وملموسة
-  const duration = Math.min(2200, Math.max(1100, safeTarget * 65));
+  const duration = Math.min(2400, Math.max(1200, safeTarget * 75));
   const startTime = performance.now();
-
-  scoreEl.textContent = `0/${safeTotal}`;
+  let lastRendered = 0;
 
   function tick(now) {
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - progress, 2.4);
-    const currentVal = Math.min(safeTarget, Math.floor(eased * safeTarget) + (progress >= 1 ? safeTarget : 0));
-    const displayVal = progress >= 1 ? safeTarget : Math.round(eased * safeTarget);
+    const eased = 1 - Math.pow(1 - progress, 2.2);
 
-    scoreEl.textContent = `${displayVal}/${safeTotal}`;
+    // نضمن أن كل رقم يمر بشكل واضح ولا يقفز فجأة للنهاية قبل اكتمال الوقت
+    const rawVal = Math.floor(eased * safeTarget);
+    const nextVal =
+      progress < 1
+        ? Math.min(safeTarget - 1, Math.max(lastRendered, rawVal))
+        : safeTarget;
+
+    if (nextVal !== lastRendered || progress >= 1) {
+      lastRendered = nextVal;
+      scoreEl.textContent = `${nextVal}/${safeTotal}`;
+    }
 
     if (progress < 1) {
       resultScoreCounterFrame = requestAnimationFrame(tick);
@@ -4338,9 +4366,13 @@ const finalSwitchView = function (viewId) {
 
   if (viewId === "view-result" && typeof state !== "undefined") {
     const total = Array.isArray(state.questions) ? state.questions.length : 0;
+    const scoreEl = document.getElementById("finalScoreText");
+    if (scoreEl) {
+      scoreEl.textContent = `0/${Math.max(1, total)}`;
+    }
     setTimeout(() => {
       animateResultScoreCounter(state.score, total);
-    }, 60);
+    }, 200);
   }
 };
 
