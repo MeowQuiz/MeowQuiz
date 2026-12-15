@@ -4303,6 +4303,7 @@ function animateResultScoreCounter(targetScore, totalScore) {
   if (!scoreEl) return;
 
   if (resultScoreCounterFrame) {
+    clearInterval(resultScoreCounterFrame);
     cancelAnimationFrame(resultScoreCounterFrame);
     resultScoreCounterFrame = null;
   }
@@ -4310,43 +4311,27 @@ function animateResultScoreCounter(targetScore, totalScore) {
   const safeTarget = Math.max(0, Number(targetScore) || 0);
   const safeTotal = Math.max(1, Number(totalScore) || 1);
 
-  // نبدأ دائماً من الصفر فوراً
+  let current = 0;
   scoreEl.textContent = `0/${safeTotal}`;
 
   if (safeTarget === 0) {
     return;
   }
 
-  const duration = Math.min(2400, Math.max(1200, safeTarget * 75));
-  const startTime = performance.now();
-  let lastRendered = 0;
+  // مدة إجمالية تقريبية تراعي 75ms لكل نقطة بحد أدنى 1000ms وحد أقصى 2400ms
+  const totalDuration = Math.min(2400, Math.max(1000, safeTarget * 75));
+  const stepTime = Math.max(35, Math.floor(totalDuration / safeTarget));
 
-  function tick(now) {
-    const elapsed = now - startTime;
-    const progress = Math.min(1, elapsed / duration);
-    const eased = 1 - Math.pow(1 - progress, 2.2);
-
-    // نضمن أن كل رقم يمر بشكل واضح ولا يقفز فجأة للنهاية قبل اكتمال الوقت
-    const rawVal = Math.floor(eased * safeTarget);
-    const nextVal =
-      progress < 1
-        ? Math.min(safeTarget - 1, Math.max(lastRendered, rawVal))
-        : safeTarget;
-
-    if (nextVal !== lastRendered || progress >= 1) {
-      lastRendered = nextVal;
-      scoreEl.textContent = `${nextVal}/${safeTotal}`;
-    }
-
-    if (progress < 1) {
-      resultScoreCounterFrame = requestAnimationFrame(tick);
-    } else {
+  resultScoreCounterFrame = setInterval(() => {
+    current++;
+    if (current >= safeTarget) {
       scoreEl.textContent = `${safeTarget}/${safeTotal}`;
+      clearInterval(resultScoreCounterFrame);
       resultScoreCounterFrame = null;
+    } else {
+      scoreEl.textContent = `${current}/${safeTotal}`;
     }
-  }
-
-  resultScoreCounterFrame = requestAnimationFrame(tick);
+  }, stepTime);
 }
 
 const _baseSwitchView = switchView;
@@ -4372,7 +4357,7 @@ const finalSwitchView = function (viewId) {
     }
     setTimeout(() => {
       animateResultScoreCounter(state.score, total);
-    }, 1100);
+    }, 0);
   }
 };
 
